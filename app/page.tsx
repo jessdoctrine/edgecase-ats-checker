@@ -192,7 +192,8 @@ export default function Home() {
     <a className="skipLink" href="#main-content">Skip to main content</a>
     <main id="main-content">
     <header className="nav"><a href="#main-content" className="wordmark"><span aria-hidden="true">E</span>EdgeCase Labs</a><nav><a href="#workspace">Builder</a><a href="#about">About</a><a href="#ask-edgecase-title">Ask EdgeCase</a></nav></header>
-    <section className="hero"><div className="eyebrow">CAREER TOOLS</div><h1>Make your experience<br/><em>impossible to miss.</em></h1><p>Check your résumé against a job posting, then edit and download a tailored résumé and cover letter. Free, with no sign-up.</p></section>
+    <section className="hero"><div className="eyebrow">CAREER TOOLS</div><h1>Make your experience count.</h1>
+      <p className="intro">Tailor your résumé to fit your target job.<br/>Simple, clear, and designed to help you stand out.</p><p>Check your résumé against a job posting, then edit and download a tailored résumé and cover letter. Free, with no sign-up.</p></section>
     <section className="workspace" id="workspace">
       <div className="inputCard"><div className="inputHead"><span>01</span><h2>Your résumé</h2></div>
       <div className="switch"><button aria-pressed={!guided} onClick={()=>setGuided(false)}>Paste or upload</button><button aria-pressed={guided} onClick={()=>setGuided(true)}>Start from scratch</button></div>
