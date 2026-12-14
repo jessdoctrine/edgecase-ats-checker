@@ -78,3 +78,5 @@ main .assistantPrivacy {font-size:12px!important}
   .paper strong {display:block;font-size:13pt;break-after:avoid}
   .paper strong:first-child {font-size:19pt}
 }
+
+main .founderStory p + p {margin-top:1.15em}

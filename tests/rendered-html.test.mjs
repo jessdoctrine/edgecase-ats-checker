@@ -32,4 +32,7 @@ test("renders career tools without preview metadata", async () => {
   const page = await response.text();
   assert.doesNotMatch(page, developmentPreviewMeta);
   assert.match(page, /Start from scratch/);
+  assert.match(page, /Why I built EdgeCase Labs/);
+  assert.match(page, /recruiter representing Apple/);
+  assert.doesNotMatch(page, /frontier models|less opaque|shares your résumé/);
 });

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import { useMemo, useState, useEffect } from "react";
 import "./report.css";
 import "./accessibility.css";
 import "./career.css";
@@ -120,12 +121,53 @@ function analyzeText(resume:string, job:string) {
 }
 
 
+function review(question: string, resume: string, job: string) {
+  if (!resume.trim() || !job.trim()) return "Enter your résumé and the target job above first so I can review them together.";
+  const resumeWords = new Set((resume.toLowerCase().match(/[a-z][a-z0-9+#.]{2,}/g) || []));
+  const jobWords = [...new Set(job.toLowerCase().match(/[a-z][a-z0-9+#.]{2,}/g) || [])];
+  const ignored = new Set(["the","and","for","with","that","this","from","are","your","you","our","job","work","role","team","required","preferred","experience"]);
+  const missing = jobWords.filter((word) => !ignored.has(word) && !resumeWords.has(word)).slice(0, 6);
+  const bullets = resume.split("\n").map((line) => line.trim()).filter((line) => /^[-•*]/.test(line));
+  const weakBullet = bullets.find((line) => !/\d/.test(line) || !/\b(led|built|improved|reduced|increased|created|analyzed|reviewed|managed|resolved|trained|evaluated|tested)\b/i.test(line));
+  const lowerQuestion = question.toLowerCase();
+  let answer: string;
+  if (/bullet|rewrite|improve one/.test(lowerQuestion)) {
+    answer = weakBullet
+      ? `Start with this bullet: “${weakBullet.replace(/^[-•*]\s*/, "")}” Make the action clearer, then add truthful scope or impact if you have it. A useful structure is: action + what you handled + why it mattered. I won’t add a number or result that your resume does not support.`
+      : "Paste at least one experience bullet beginning with a dash or bullet symbol. I’ll identify the clearest place to strengthen without inventing duties or results.";
+  } else if (/missing|term|keyword|skill/.test(lowerQuestion)) {
+    answer = missing.length
+      ? `Check these job-specific terms first: ${missing.join(", ")}. Add only the ones your actual experience supports, and place them inside evidence—not a keyword list. If a term is unfamiliar or untrue, leave it out.`
+      : "Your resume already covers much of the job’s language. Focus next on making the evidence behind those terms easier to see in your experience bullets.";
+  } else {
+    answer = weakBullet
+      ? `Your best first move is strengthening this bullet: “${weakBullet.replace(/^[-•*]\s*/, "")}” Lead with a clear action and add truthful scope, frequency, or impact if your experience supports it. After that, review ${missing.slice(0, 3).join(", ") || "the job’s most repeated skills"}.`
+      : `Start by reviewing ${missing.slice(0, 4).join(", ") || "your strongest matching skills"}. Connect each truthful match to a specific example instead of adding standalone keywords.`;
+  }
+  return answer;
+}
+
 export default function Home() {
+  const [session, setSession] = useState(0);
+  useEffect(() => {
+    // Clear controlled fields before a browser stores a back/forward snapshot.
+    const clear = () => flushSync(() => setSession(n => n + 1));
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) clear(); };
+    window.addEventListener("pagehide", clear);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      window.removeEventListener("pagehide", clear);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, []);
+  return <Builder key={session} />;
+}
+
+function Builder() {
 
   const [job, setJob] = useState("");
   const [ran, setRan] = useState(false);
   const [question, setQuestion] = useState("");
-  const [assistantBusy, setAssistantBusy] = useState(false);
   const [messages, setMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([
     { role: "assistant", text: "Hi — I’m Ask EdgeCase. Paste your resume and target job above, then ask me what to strengthen. I’ll stay grounded in what you actually provided." },
   ]);
@@ -167,25 +209,12 @@ export default function Home() {
     requestAnimationFrame(()=>document.getElementById("drafts")?.focus());
   }
 
-  const askEdgeCase = async (suggestedQuestion?: string) => {
+  const askEdgeCase = (suggestedQuestion?: string) => {
     const prompt = (suggestedQuestion || question).trim();
-    if (!prompt || assistantBusy) return;
-    setMessages((current) => [...current, { role: "user", text: prompt }]);
+    if (!prompt) return;
+    const answer = review(prompt, resume, job);
+    setMessages(current => [...current, {role:"user",text:prompt}, {role:"assistant",text:answer}]);
     setQuestion("");
-    setAssistantBusy(true);
-    try {
-      const response = await fetch("/api/ask-edgecase", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: prompt, resume, job }),
-      });
-      const data = await response.json() as { answer?: string };
-      setMessages((current) => [...current, { role: "assistant", text: data.answer || "I couldn’t review that just now. Please try again." }]);
-    } catch {
-      setMessages((current) => [...current, { role: "assistant", text: "I couldn’t connect just now. Your resume text was not saved—please try again in a moment." }]);
-    } finally {
-      setAssistantBusy(false);
-    }
   };
 
   return <>
@@ -200,19 +229,19 @@ export default function Home() {
       {guided ? <div className="fields">{(Object.keys(fields) as (keyof typeof fields)[]).map(k=>{
         const label={name:"Full name *",contact:"Email, phone and location",summary:"Professional summary",experience:"Experience *",skills:"Skills",education:"Education",extra:"Projects or certifications"}[k];
         const hint={name:"Your name",contact:"Contact details",summary:"What you do best",experience:"Job title · Employer · Dates\n- What you did\n- What changed as a result\n\nRepeat for each role",skills:"Separate with commas",education:"Degree, school, year",extra:"Include a heading for each section"}[k];
-        return <label key={k}>{label}<textarea rows={k==="experience"?7:k==="name" || k==="contact"?1:2} value={fields[k]} placeholder={hint} onChange={e=>setFields({...fields,[k]:e.target.value})}/></label>;
+        return <label key={k}>{label}<textarea autoComplete="off" rows={k==="experience"?7:k==="name" || k==="contact"?1:2} value={fields[k]} placeholder={hint} onChange={e=>setFields({...fields,[k]:e.target.value})}/></label>;
       })}</div> : <>
-      <textarea aria-label="Resume text" disabled={busy} value={pasted} onChange={e=>setPasted(e.target.value)} placeholder="Paste your résumé here. Use a dash or bullet for each achievement."/>
-      <label className="upload">{busy ? "Reading…" : "↑  Upload résumé"}<input type="file" disabled={busy} accept=".pdf,.docx,.txt" onChange={e=>{const file=e.target.files?.[0];if(file) void upload(file);e.target.value="";}}/></label> <span className="hint">PDF, DOCX or TXT · 8 MB</span>
+      <textarea autoComplete="off" aria-label="Resume text" disabled={busy} value={pasted} onChange={e=>setPasted(e.target.value)} placeholder="Paste your résumé here. Use a dash or bullet for each achievement."/>
+      <label className="upload">{busy ? "Reading…" : "↑  Upload résumé"}<input autoComplete="off" type="file" disabled={busy} accept=".pdf,.docx,.txt" onChange={e=>{const file=e.target.files?.[0];if(file) void upload(file);e.target.value="";}}/></label> <span className="hint">PDF, DOCX or TXT · 8 MB</span>
       <p role="status">{notice}</p></>}
       </div>
       <div className="inputCard"><div className="inputHead"><span>02</span><h2>Target job</h2></div>
-      <div className="pair"><input aria-label="Job title" placeholder="Job title" value={role} onChange={e=>setRole(e.target.value)}/><input aria-label="Company" placeholder="Company" value={company} onChange={e=>setCompany(e.target.value)}/></div>
-      <textarea aria-label="Job description" value={job} onChange={e=>setJob(e.target.value)} placeholder="Paste the job description, including responsibilities and requirements."/>
-      <input aria-label="Why this role" placeholder="Optional: Why do you want this role?" value={motivation} onChange={e=>setMotivation(e.target.value)}/>
+      <div className="pair"><input autoComplete="off" aria-label="Job title" placeholder="Job title" value={role} onChange={e=>setRole(e.target.value)}/><input autoComplete="off" aria-label="Company" placeholder="Company" value={company} onChange={e=>setCompany(e.target.value)}/></div>
+      <textarea autoComplete="off" aria-label="Job description" value={job} onChange={e=>setJob(e.target.value)} placeholder="Paste the job description, including responsibilities and requirements."/>
+      <input autoComplete="off" aria-label="Why this role" placeholder="Optional: Why do you want this role?" value={motivation} onChange={e=>setMotivation(e.target.value)}/>
       </div>
     </section>
-    <div className="runRow"><button onClick={analyze} disabled={!ready || busy}>{ran?"Refresh drafts":"Check match & create drafts"} <span>→</span></button><p>{!ready ? "Enter at least 40 characters per side"+(guided?" and complete the required fields.":".") : "Drafts stay in this tab. Download before leaving."}</p></div>
+    <div className="runRow"><button onClick={analyze} disabled={!ready || busy}>{ran?"Refresh drafts":"Check match & create drafts"} <span>→</span></button><p>{!ready ? "Enter at least 40 characters per side"+(guided?" and complete the required fields.":".") : "Leaving this page clears your work. Download your drafts first."}</p></div>
     {ran && <><section id="drafts" tabIndex={-1}>
       {snapshot!==inputKey && <p role="status">Inputs changed. Refresh drafts above to use your new details.</p>}
       <div className="inputHead"><span>03</span><h2>Review your application</h2></div>
@@ -220,7 +249,7 @@ export default function Home() {
       <div className="scores"><strong>Content match &nbsp; {report.contentScore} → {revised.contentScore}/100</strong><span>Formatting &nbsp; {report.formattingScore}% → {revised.formattingScore}%</span><a href="#report">View original analysis ↓</a></div>
       <div className="switch"><button aria-pressed={tab==="resume"} onClick={()=>setTab("resume")}>Résumé</button><button aria-pressed={tab==="letter"} onClick={()=>setTab("letter")}>Cover letter</button></div>
       {tab==="letter" && draft.thin && <p>Add a specific work example to your letter or add bullet points to your original résumé and refresh.</p>}
-      <textarea key={tab} aria-label={tab==="resume"?"Edit résumé":"Edit cover letter"} value={draft[tab]} onChange={e=>{setDraft({...draft,[tab]:e.target.value});setEdited(true);}}/>
+      <textarea autoComplete="off" key={tab} aria-label={tab==="resume"?"Edit résumé":"Edit cover letter"} value={draft[tab]} onChange={e=>{setDraft({...draft,[tab]:e.target.value});setEdited(true);}}/>
       <div className="exports"><button disabled={!draft[tab].trim()} onClick={()=>downloadWord(draft[tab],tab==="resume")}>Download Word</button><button disabled={!draft[tab].trim()} onClick={()=>window.print()}>Print / Save PDF</button></div>
     </section>
     <section id="report" className="results">
@@ -236,13 +265,11 @@ export default function Home() {
     <section id="about" className="founder">
       <div className="founderPhoto"><img src="/founder.jpeg" alt="Jess, founder of EdgeCase Labs" /></div>
       <div className="founderStory">
-        <div className="eyebrow">THE HUMAN BEHIND THE ANALYSIS</div>
-        <h2>Why EdgeCase Labs exists.</h2>
-        <p className="founderLead">I’m a California data annotator and AI evaluator who believes automated scores should explain themselves.</p>
-        <p>I’m heavily involved in the work behind AI, evaluating frontier models across text, image, video, and speech. My experience includes multimodal annotation, TTS and audio quality review, instruction following assessment, behavioral and bias checks, and adversarial prompt design, supported by a background in Information Systems.</p>
-        <p>The idea for EdgeCase Labs clicked after I received outreach from a recruiter representing Apple that appeared to contain leftover AI template language. It made the hidden process feel suddenly visible. Candidate tracking, automated filtering, and labels such as “low effort” can influence how a person is viewed before their experience is fully considered by another human.</p>
-        <p>I built this tool to make that process less opaque. EdgeCase Labs offers clear signals, grounded recommendations, and an honest explanation of what can be improved without pretending anyone can “beat” private hiring systems.</p>
-        <div className="expertise"><span>Multimodal AI evaluation</span><span>Adversarial testing</span><span>Human focused analysis</span></div>
+        <h2>Why I built EdgeCase Labs</h2>
+        <p className="founderLead">The idea for EdgeCase Labs came to me after a recruiter representing Apple reached out. Their message appeared to contain leftover language from an AI template.</p>
+        <p>It made the hidden process feel suddenly visible. Candidate tracking, automated filters, and labels like “low effort” can shape how someone sees you before another person has a chance to fully consider your experience.</p>
+        <p>I built this tool to make that process more transparent. EdgeCase Labs shows you how your résumé lines up with a job posting, offers suggestions grounded in your experience, and explains what you can improve and why.</p>
+        <p><strong>Your data stays private.</strong> The résumé checker, document builder, and Ask EdgeCase all run in your browser. When you leave this page, the app clears your entries, drafts, and chat. Files you download stay on your device.</p>
         <a className="contactLink" href="mailto:jess@edgecaselabs.info"><span>CONTACT</span>jess@edgecaselabs.info</a>
         <div className="founderTitle"><i></i><div><strong>Founder</strong><small>EDGECASE LABS</small></div></div>
       </div>
@@ -256,18 +283,17 @@ export default function Home() {
       </div>
       <div className="assistantShell">
         <div className="assistantBar"><div><i></i><strong>ASK EDGECASE</strong></div><span>PRIVATE SESSION</span></div>
-        <div className="assistantMessages" aria-live="polite" aria-busy={assistantBusy}>
+        <div className="assistantMessages" aria-live="polite">
           {messages.map((message, index) => <div key={index} className={`chatMessage ${message.role}`}><span>{message.role === "assistant" ? "E" : "YOU"}</span><p>{message.text}</p></div>)}
-          {assistantBusy && <div className="chatMessage assistant typing"><span>E</span><p><b></b><b></b><b></b></p></div>}
         </div>
         <div className="quickQuestions">
           {["What should I strengthen first?", "Which missing terms are worth adding?", "Help me improve one bullet."].map((item) => <button key={item} onClick={() => askEdgeCase(item)}>{item}</button>)}
         </div>
         <form className="assistantForm" onSubmit={(event) => { event.preventDefault(); askEdgeCase(); }}>
           <label htmlFor="edgecase-question">Ask about your resume</label>
-          <div><input id="edgecase-question" value={question} maxLength={500} onChange={(event) => setQuestion(event.target.value)} placeholder="What could make my experience clearer?"/><button disabled={!question.trim() || assistantBusy} aria-label="Send question">→</button></div>
+          <div><input autoComplete="off" id="edgecase-question" value={question} maxLength={500} onChange={(event) => setQuestion(event.target.value)} placeholder="What could make my experience clearer?"/><button disabled={!question.trim()} aria-label="Send question">→</button></div>
         </form>
-        <p className="assistantPrivacy">Sending a question shares your résumé and job description with the EdgeCase server for analysis.</p>
+        <p className="assistantPrivacy">Questions are answered in this browser. Your résumé and job posting stay on your device.</p>
       </div>
     </section>
     <footer><div className="brand"><span>EDGECASE LABS</span></div><p>Built to clarify fit, not game hiring systems.</p><a href="mailto:jess@edgecaselabs.info">jess@edgecaselabs.info</a></footer>
