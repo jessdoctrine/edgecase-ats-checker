@@ -1,0 +1,70 @@
+.skipLink {
+  position: fixed;
+  z-index: 1000;
+  top: 12px;
+  left: 12px;
+  transform: translateY(-180%);
+  background: #13110f;
+  color: #fff;
+  padding: 12px 16px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.skipLink:focus {
+  transform: translateY(0);
+}
+
+:where(a, button, textarea, input):focus-visible {
+  outline: 3px solid #1469d2;
+  outline-offset: 3px;
+}
+
+.brand b,
+.kicker.orange {
+  color: #b93406 !important;
+}
+
+.inputCard small,
+footer p {
+  color: #625b54 !important;
+}
+
+.warn b {
+  color: #b93406 !important;
+}
+
+.assistantBar > span,
+.assistantPrivacy {
+  color: #bdb3aa !important;
+}
+
+.mark {
+  forced-color-adjust: none;
+}
+
+.markLogo {
+  display: block;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 3px;
+  background: #000 url("/edgecase-mark.png") center / cover no-repeat;
+  forced-color-adjust: none;
+}
+
+@media (max-width: 560px) {
+  .assistantShell {
+    display: flex !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .typing b {
+    animation: none !important;
+  }
+}

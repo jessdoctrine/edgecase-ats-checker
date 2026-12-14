@@ -1,0 +1,82 @@
+:root { --ink:#213b38; --paper:white; --orange:#19695c; --line:#d7e3de; }
+body { color:var(--ink); background:white; }
+main { max-width:1560px; margin:auto; overflow-wrap:anywhere; }
+.nav .wordmark, .nav nav {display:flex;align-items:center;gap:12px}
+.wordmark {font-size:20px;letter-spacing:-.04em;font-weight:650}
+.wordmark span {background:#216357;color:white;font:italic 26px Georgia;display:grid;place-items:center;width:35px;height:35px;border-radius:9px}
+.nav nav {gap:30px;font-size:14px}
+.nav a:hover,.scores a {text-decoration:underline;text-underline-offset:4px}
+main .hero {margin:auto;text-align:center;padding:58px 4vw 48px;max-width:none}
+main .hero h1 {line-height:1.01;margin:18px 0 24px}
+main .hero em {color:#36766a}
+main .hero p {margin:auto;color:#516662;max-width:630px}
+main .eyebrow,main .founder .eyebrow,main .askIntro .eyebrow, main .kicker.orange {color:#28695a!important;letter-spacing:.18em}
+.hero .eyebrow {display:flex;justify-content:center;align-items:center;gap:14px}
+.hero .eyebrow:before,.hero .eyebrow:after {content:"";width:32px;height:1px;background:#aac4ba}
+main .workspace {margin:0 5vw;gap:22px;border:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+main .workspace .inputCard,#drafts {padding:clamp(18px,2.3vw,38px);background:#f5f9f7;border:1px solid var(--line);border-radius:18px;min-width:0}
+main .inputHead {align-items:center;gap:12px}
+main .inputHead>span {display:grid;place-items:center;background:#e1efe9;border-radius:50%;font:600 13px Arial;height:35px;width:35px}
+main .inputHead h2 {font-size:22px;letter-spacing:-.03em;margin:0;font-weight:600}
+.switch,.pair,.scores,.exports {display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.switch {background:#e5eeea;border-radius:10px;padding:4px;gap:2px;width:max-content;max-width:100%}
+main button,.upload {cursor:pointer;font-size:14px}
+.switch button {padding:9px 14px;border-radius:7px;color:#45615b;font-weight:500}
+.switch button[aria-pressed=true] {background:white;color:#135c50;box-shadow:0 1px 4px #163a3020}
+main .inputCard textarea,main .inputCard input:not([type=file]),#drafts textarea {display:block;resize:vertical;width:100%;min-width:0;font:16px/1.55 Arial;padding:14px;color:#223633;border:1px solid #c4d5ce;background:white;border-radius:10px;outline-offset:2px}
+main .inputCard textarea {height:240px;margin-bottom:14px}
+main .inputCard input:not([type=file]) {height:44px}
+main .inputCard textarea:focus,#drafts textarea:focus {outline:2px solid #216357;box-shadow:none}
+main .inputCard .fields textarea {height:auto;margin-top:5px;padding:10px}
+.fields label {font-size:14px;font-weight:600}
+.upload {position:relative;display:inline-block;color:#166256;font-weight:bold;padding:11px 6px 11px 0}
+.upload input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.upload:focus-within {outline:2px solid}
+.hint,.inputCard p,main .runRow p,#drafts p {font-size:14px;color:#546963;line-height:1.6}
+main .runRow {padding:24px 5vw 48px}
+main .runRow button,.exports button {border-radius:10px;background:#196456;color:white;padding:14px 20px;font-weight:600}
+main .runRow button span {color:white}
+main .runRow button:disabled,.exports button:disabled {background:#546e66;opacity:1;cursor:not-allowed}
+main .runRow button:enabled:hover,.exports button:hover {background:#0c493f;color:white}
+#drafts {margin:0 5vw 40px;outline:none;scroll-margin-top:18px}
+#drafts textarea {height:54vh;min-height:340px;padding:clamp(16px,3vw,52px);font:16px/1.55 Georgia}
+.scores {margin:20px 0;gap:18px;flex-wrap:wrap;font-size:15px}
+.exports {margin:18px 0 0;flex-wrap:wrap}
+.exports button+button {background:white;color:#16594c;border:1px solid #16594c}
+main .results,main .scoreDial>div,main .assistantShell {background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+main .scoreDial>div {border-radius:50%}
+main .readinessCard,main .copyBox,main .sourceLine,main .chatMessage p,main .founder {background:#f4f8f6;color:var(--ink)}
+main .founder {border-top:1px solid var(--line)}
+main .founderPhoto {border-radius:16px}
+main .founderStory p,main .founderStory small,main .contactLink,main .contactLink span,main .askEdgeCase,main .askEdgeCase .assistantShell,main .assistantForm label, main .assistantBar span,main .assistantPrivacy,main .chatMessage>span,main .quickQuestions button {color:#304f49!important}
+main .expertise span,main .askGuardrails span,main .quickQuestions button {border:1px solid #afc9c1;border-radius:8px}
+main .askEdgeCase, main .assistantForm input {background:white;color:var(--ink)}
+main .assistantShell {box-shadow:0 8px 36px #17382c0b}
+main .assistantBar {border-color:var(--line)}
+main .assistantForm button,main .assistantBar i {background:#196456;color:white;box-shadow:none}
+main .chatMessage.user p {background:#e5f0eb}
+main .assistantPrivacy {font-size:12px!important}
+.paper {display:none}
+@media(max-width:760px) {
+  main .workspace {grid-template-columns:minmax(0,1fr);gap:14px}
+  .nav nav {gap:14px;font-size:13px}
+  .nav nav a:first-child {display:none}
+  .wordmark {font-size:17px}
+  main .hero {padding:40px 5vw 32px}
+  main .hero h1 {font-size:clamp(36px,9.9vw,52px)}
+  main .hero p {font-size:16px}
+  main .switch button {font-size:13px;padding:9px}
+  main .inputCard textarea {height:160px}
+  main .runRow button {width:100%}
+  main .runRow {gap:12px}
+  .scores {align-items:start;flex-direction:column;gap:8px}
+  .exports button {flex:1;padding:12px}
+}
+@media(max-width:370px){.nav nav a:last-child{display:none}.pair{flex-wrap:wrap}}
+@media print {
+  @page {margin:18mm}
+  body:has(.paper) main,.skipLink {display:none!important}
+  .paper {display:block;white-space:pre-wrap;color:#111;font:11pt/1.35 Arial;overflow-wrap:anywhere}
+  .paper strong {display:block;font-size:13pt;break-after:avoid}
+  .paper strong:first-child {font-size:19pt}
+}
